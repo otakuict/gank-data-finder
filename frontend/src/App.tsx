@@ -12,6 +12,18 @@ type Result = {
 };
 type Fetched = { posts: number; shop: number };
 type StreamEvent = { type: 'result'; result: Result } | { type: 'done'; fetched: Fetched } | { type: 'error'; error: string };
+type Theme = 'light' | 'dark';
+
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem('gank-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* Storage may be unavailable. */ }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+const startingTheme = initialTheme();
+document.documentElement.dataset.theme = startingTheme;
 
 function initialShops() {
   try {
@@ -27,6 +39,7 @@ function sellerColor(value: string) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(startingTheme);
   const [shops, setShops] = useState<string[]>(initialShops);
   const [seller, setSeller] = useState('loveshakedata');
   const [newShop, setNewShop] = useState('');
@@ -46,6 +59,13 @@ export default function App() {
   const [searched, setSearched] = useState(false);
   const [stopped, setStopped] = useState(false);
   const searchController = useRef<AbortController | null>(null);
+
+  function toggleTheme() {
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = nextTheme;
+    setTheme(nextTheme);
+    try { localStorage.setItem('gank-theme', nextTheme); } catch { /* Keep the theme for this visit. */ }
+  }
 
   function updateSearchSet(id: number, changes: Partial<SearchSet>) {
     setSearchSets(sets => sets.map(set => set.id === id ? { ...set, ...changes } : set));
@@ -201,6 +221,7 @@ export default function App() {
   const progressPercent = Math.round((progress.completed / Math.max(progress.total, 1)) * 100);
 
   return <main>
+    <div className="theme-bar"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</button></div>
     <header className="hero">
       <div className="eyebrow"><span className="pulse" /> Public API search</div>
       <h1>Find the set.<br /><em>Skip the scroll.</em></h1>
